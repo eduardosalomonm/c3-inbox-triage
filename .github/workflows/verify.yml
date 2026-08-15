@@ -1,0 +1,27 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # No install step: the project has no dependencies on purpose.
+      - name: Demo runs on a clean checkout
+        run: node scripts/demo.js
+
+      - name: Test suite
+        run: npm test
+
+      - name: Workflows are regenerated from the committed sources
+        run: |
+          npm run build:workflows
+          git diff --exit-code -- workflows/ \
+            || (echo "workflows/ is stale; run npm run build:workflows and commit" && exit 1)

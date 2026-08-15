@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared inbox extraction",
+  "$comment": "Contract for the optional LLM extraction step. The deterministic layer validates against this before anything is written, so a model that invents a category is rejected instead of silently mislabelling a message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "business",
+    "counterparty",
+    "partner_type",
+    "summary",
+    "email_requires_action",
+    "tickets",
+    "draft",
+    "needs_review",
+    "review_reason"
+  ],
+  "properties": {
+    "business": {
+      "$comment": "Deliberately not an enum: businesses are defined per installation in config/profiles/. lib/classifier.js rejects any value outside the profile's business_keywords plus the shared and fallback names.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "counterparty": {
+      "$comment": "Must match COUNTERPARTIES in lib/classifier.js exactly. tests/taxonomy.test.js enforces it.",
+      "enum": [
+        "Accounting",
+        "Supplier",
+        "Partner",
+        "Customer",
+        "Government/Regulatory",
+        "Newsletter",
+        "Possible delete",
+        "Security and access",
+        "Platform",
+        "Social media",
+        "Bank/Finance",
+        "Other"
+      ]
+    },
+    "partner_type": {
+      "$comment": "Must match the keys of partner_keywords in config/base.generic.json, plus 'Not applicable'.",
+      "enum": [
+        "Distribution/Wholesale",
+        "Affiliate/Influencer",
+        "Marketplace",
+        "Marketing/Agency",
+        "Logistics",
+        "Technology/Platform",
+        "Collaboration",
+        "Not applicable"
+      ]
+    },
+    "summary": { "type": "string", "maxLength": 500 },
+    "email_requires_action": { "type": "boolean" },
+    "tickets": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "next_action", "due_date"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 140 },
+          "next_action": { "type": "string", "maxLength": 300 },
+          "due_date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+        }
+      }
+    },
+    "draft": { "type": ["string", "null"], "maxLength": 1500 },
+    "needs_review": { "type": "boolean" },
+    "review_reason": { "type": ["string", "null"], "maxLength": 300 }
+  }
+}

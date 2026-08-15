@@ -1,0 +1,32 @@
+{
+  "_comment": "Reusable half of the rules. Counterparty and partner keywords apply to any business. Your profile in config/profiles/ supplies businesses and contacts, and lib/load-rules.js merges the two. Do not put your own data here.",
+  "label_prefix": "Triage",
+  "shared_business": "Both",
+  "fallback_business": "Unclassified",
+  "known_contacts": [],
+  "business_keywords": {
+    "Business A": ["placeholder-brand-a", "placeholder-product-a"],
+    "Business B": ["placeholder-brand-b", "placeholder-product-b"]
+  },
+  "counterparty_keywords": {
+    "Accounting": ["invoice", "vat", "tax return", "bookkeeping", "accountant", "quarterly filing"],
+    "Supplier": ["quotation", "quote", "moq", "minimum order", "lead time", "manufacturing", "stock", "proforma"],
+    "Customer": ["refund", "return", "my order", "customer service", "has not arrived", "damaged"],
+    "Government/Regulatory": ["registration", "regulation", "compliance", "authority", "official notice", "dossier"],
+    "Partner": ["collaboration", "partnership", "affiliate", "distributor", "wholesale", "marketplace", "influencer", "agency"],
+    "Newsletter": ["unsubscribe", "newsletter", "weekly digest", "view in browser"],
+    "Security and access": ["password", "verification code", "two-factor", "sign-in attempt", "security alert"],
+    "Platform": ["your account", "plan renewal", "api", "service status", "maintenance window"],
+    "Social media": ["new follower", "mentioned you", "your post", "comment on"],
+    "Bank/Finance": ["bank statement", "direct debit", "card payment", "transfer received", "balance"]
+  },
+  "partner_keywords": {
+    "Distribution/Wholesale": ["distributor", "distribution", "wholesale", "retailer", "multi-brand store"],
+    "Affiliate/Influencer": ["affiliate", "influencer", "content creator", "commission"],
+    "Marketplace": ["marketplace", "seller central", "listing"],
+    "Marketing/Agency": ["agency", "campaign", "paid media", "seo", "advertising"],
+    "Logistics": ["logistics", "fulfilment", "fulfillment", "warehouse", "carrier", "shipment"],
+    "Technology/Platform": ["software", "saas", "integration", "platform", "webhook"],
+    "Collaboration": ["co-branding", "event", "giveaway", "joint"]
+  }
+}

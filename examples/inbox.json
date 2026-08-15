@@ -1,0 +1,72 @@
+[
+  {
+    "id": "demo-001",
+    "threadId": "thread-001",
+    "from": "Accounts <accounts@bookkeepers.example>",
+    "subject": "VAT difference for the quarter",
+    "textPlain": "Hello,\n\nWe reviewed the ledger. The difference of 128.40 will be regularised in the current quarter. In our view it is not worth filing amended returns for these amounts.\n\nLet us know if you agree.\n\nBest,\nAccounts"
+  },
+  {
+    "id": "demo-002",
+    "threadId": "thread-002",
+    "from": "Accounts <accounts@bookkeepers.example>",
+    "subject": "New question about the annual summary",
+    "textPlain": "Hello,\n\nThere is a new point I would like to review with you before the annual summary. Can we schedule a call?\n\nBest,\nAccounts"
+  },
+  {
+    "id": "demo-003",
+    "threadId": "thread-003",
+    "from": "Sales <sales@fillcraft.example>",
+    "subject": "Manufacturing quotation",
+    "textPlain": "Dear customer,\n\nThank you for your interest. Our minimum order quantity is 5,000 units per SKU. Lead time is 10 weeks after artwork approval.\n\nBest regards,\nFillcraft"
+  },
+  {
+    "id": "demo-004",
+    "threadId": "thread-004",
+    "from": "Tessa <tessa@verdanlabs.example>",
+    "subject": "Sample development",
+    "textPlain": "Hello,\n\nWe can prepare a sample for 480 EUR. The full amount is credited toward production once you place the first order. Our minimum order is 1,000 units.\n\nBest regards,\nTessa"
+  },
+  {
+    "id": "demo-005",
+    "threadId": "thread-005",
+    "from": "Lab <contact@packrite.example>",
+    "subject": "Formula feasibility",
+    "textPlain": "Hello,\n\nWe reviewed your specification. Unfortunately we have not been able to source the stabiliser your specification requires at the stated purity, so we cannot match the formula as written.\n\nRegards,\nPackrite"
+  },
+  {
+    "id": "demo-006",
+    "threadId": "thread-006",
+    "from": "Dana Whitfield <dana@retailgroup.example>",
+    "subject": "Wholesale distribution enquiry",
+    "textPlain": "Hi,\n\nI run a multi-brand store and would like to discuss becoming a distributor for Cedar & Sage. Do you offer wholesale pricing?\n\nThanks,\nDana"
+  },
+  {
+    "id": "demo-007",
+    "threadId": "thread-007",
+    "from": "Jo Meyer <jo.meyer@example.net>",
+    "subject": "My order has not arrived",
+    "textPlain": "Hello, I ordered the Cedar & Sage face oil two weeks ago and my order has not arrived. Can I get a refund?"
+  },
+  {
+    "id": "demo-008",
+    "threadId": "thread-008",
+    "from": "Northwind Labs News <news@newsletters.example>",
+    "subject": "Your weekly digest",
+    "textPlain": "This week in supplements. View in browser. Unsubscribe at any time."
+  },
+  {
+    "id": "demo-009",
+    "threadId": "thread-009",
+    "from": "Security <security@accounts.example>",
+    "subject": "New sign-in attempt",
+    "textPlain": "We detected a sign-in attempt from a new device. If this was not you, change your password. Your verification code is not included in this message."
+  },
+  {
+    "id": "demo-010",
+    "threadId": "thread-010",
+    "from": "Curious Person <someone@example.org>",
+    "subject": "Quick question",
+    "textPlain": "Hi, I had a question about something. Could you help?"
+  }
+]

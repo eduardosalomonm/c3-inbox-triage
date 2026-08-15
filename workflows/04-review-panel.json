@@ -1,0 +1,245 @@
+{
+  "name": "04 · Local review panel",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "triage-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "g",
+      "name": "Open panel",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -820,
+        0
+      ],
+      "webhookId": "triage-review-get"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Triage Tickets"
+        },
+        "returnAll": true,
+        "orderBy": false
+      },
+      "id": "r",
+      "name": "Read tickets",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst statuses = [\"Needs human decision\",\"Proposed decision - review\",\"Approved\",\"Sent\",\"Closed\"];\nconst esc = (value) => String(value ?? '').replace(/[&<>\"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[char]));\nconst fmt = (value) => { if (!value) return '—'; const date = new Date(value); return Number.isNaN(date.valueOf()) ? esc(value) : date.toLocaleString(); };\nconst open = rows.filter((row) => !['Sent','Closed'].includes(row.status)).length;\nconst cards = rows.sort((a,b) => String(b.updated_at||b.created_at).localeCompare(String(a.updated_at||a.created_at))).map((ticket) => {\n  const options = statuses.map((status) => `<option value=\"${esc(status)}\" ${status===ticket.status?'selected':''}>${esc(status)}</option>`).join('');\n  return `<article class=\"card\"><div class=\"head\"><div><span class=\"pill\">${esc(ticket.business||'—')}</span><span class=\"muted\">${esc(ticket.counterparty||'')}</span><h2>${esc(ticket.title||ticket.source_subject||ticket.ticket_key)}</h2></div><span class=\"status\">${esc(ticket.status||'')}</span></div><div class=\"action\"><strong>Proposed decision</strong><p>${esc(ticket.next_action||'Not defined yet')}</p></div><dl><div><dt>From</dt><dd>${esc(ticket.source_from)}</dd></div><div><dt>Updated</dt><dd>${fmt(ticket.updated_at||ticket.created_at)}</dd></div><div><dt>Draft</dt><dd>${esc(ticket.draft_status||'Not required')}</dd></div><div><dt>Rule</dt><dd>${esc(ticket.matched_rule||'none')}</dd></div></dl><details><summary>Show prepared reply</summary><pre>${esc(ticket.draft_body||'This case needs a decision before a reply is prepared.')}</pre></details><form method=\"post\" action=\"/webhook/triage-review-update\"><input type=\"hidden\" name=\"ticket_key\" value=\"${esc(ticket.ticket_key)}\"><select name=\"status\">${options}</select><button type=\"submit\">Save status</button></form></article>`;\n}).join('') || '<div class=\"empty\">No tickets yet.</div>';\nconst html = `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Inbox triage · review</title><style>:root{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:#17231d;background:#f5f2eb}*{box-sizing:border-box}body{margin:0}header{background:#173d2d;color:#fff;padding:32px max(24px,calc((100vw - 1040px)/2))}header h1{margin:0 0 6px;font-size:28px}header p{margin:0;color:#cce0d5}main{max-width:1040px;margin:26px auto;padding:0 20px 60px}.card{background:#fff;border:1px solid #e1ded5;border-radius:16px;padding:20px;margin-bottom:14px}.head{display:flex;gap:16px;justify-content:space-between}.card h2{margin:10px 0 0;font-size:19px}.pill{background:#dff1e7;color:#175b42;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;margin-right:8px}.muted{color:#647168;font-size:13px}.status{height:max-content;background:#f2e8c9;color:#6b571a;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700}.action{background:#f7faf8;border-radius:10px;padding:14px;margin:16px 0}.action p{margin:6px 0 0;line-height:1.5}dl{display:flex;gap:26px;flex-wrap:wrap}dl div{min-width:140px}dt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#748078}dd{margin:4px 0;font-size:14px}details{border-top:1px solid #ece9e1;padding-top:12px;margin-top:12px}summary{cursor:pointer;font-weight:650}pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;background:#f6f4ef;padding:13px;border-radius:9px}form{display:flex;gap:8px;margin-top:16px}select,button{font:inherit;border-radius:8px;padding:8px 11px;border:1px solid #c9cec9;background:#fff}button{background:#173d2d;color:#fff;border-color:#173d2d;cursor:pointer}.empty{color:#66736b;padding:20px;background:#fff;border-radius:12px}</style></head><body><header><h1>Inbox triage</h1><p>${rows.length} tickets · ${open} open · nothing is ever sent from here</p></header><main>${cards}</main></body></html>`;\nreturn [{json:{html}}];"
+      },
+      "id": "h",
+      "name": "Build panel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "s",
+      "name": "Show panel",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage-review-update",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "p",
+      "name": "Change status",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -820,
+        260
+      ],
+      "webhookId": "triage-review-update-post"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst allowed = [\"Needs human decision\",\"Proposed decision - review\",\"Approved\",\"Sent\",\"Closed\"];\nconst ticketKey = String(body.ticket_key || '').trim();\nconst status = String(body.status || '').trim();\nif (!ticketKey.startsWith('TRIAGE-')) throw new Error('invalid ticket_key');\nif (!allowed.includes(status)) throw new Error('status not allowed');\nreturn [{ json: { ticket_key: ticketKey, status, needs_review: !['Approved','Sent','Closed'].includes(status), updated_at: new Date().toISOString() } }];"
+      },
+      "id": "v",
+      "name": "Validate change",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -580,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Triage Tickets"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticket_key",
+              "condition": "eq",
+              "keyValue": "={{ $json.ticket_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "needs_review": "={{ $json.needs_review }}",
+            "updated_at": "={{ $json.updated_at }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "u",
+      "name": "Update ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -340,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=/webhook/triage-review\"><p>Saved. <a href=\"/webhook/triage-review\">Back to the panel</a></p>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "b",
+      "name": "Back to panel",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -100,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Open panel": {
+      "main": [
+        [
+          {
+            "node": "Read tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tickets": {
+      "main": [
+        [
+          {
+            "node": "Build panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build panel": {
+      "main": [
+        [
+          {
+            "node": "Show panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Change status": {
+      "main": [
+        [
+          {
+            "node": "Validate change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate change": {
+      "main": [
+        [
+          {
+            "node": "Update ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update ticket": {
+      "main": [
+        [
+          {
+            "node": "Back to panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "_comment": "Operating policies and decision rules for the fictional demo store. Copy to config/operations.json and edit. Rules are evaluated top to bottom and the first match wins, so put the most specific rule first.",
+
+  "mailbox": "hello@example.com",
+  "owner_name": "Alex Rivera",
+  "intake_since": "2026-01-01",
+  "visible_draft_prefix": "DRAFT — ",
+  "label_prefix": "Triage",
+  "default_business": "Unclassified",
+
+  "domains": {
+    "accounting": ["bookkeepers.example"],
+    "supplier": ["fillcraft.example", "verdanlabs.example", "packrite.example"]
+  },
+
+  "quantity_patterns": [
+    "cantidad m\\u00ednima[^\\d]{0,35}{{QUANTITY}}",
+    "approximately\\s+{{QUANTITY}}\\s+(?:units|jars|bottles)"
+  ],
+
+  "rules": [
+    {
+      "id": "accounting-vat-regularisation-agreed",
+      "description": "The bookkeeper proposes settling a VAT difference in the current quarter with no amended returns. That is an approved outcome, so the reply can be prepared.",
+      "when": {
+        "domain_group": "accounting",
+        "all_match": ["regularis|regulariz", "quarter", "amend|rectif"]
+      },
+      "business": "Both",
+      "counterparty": "Accounting",
+      "title": "Close the VAT regularisation with the bookkeeper",
+      "next_action": "Accept the recommendation: settle the difference in the current quarter, file no amended returns, and close the matter.",
+      "draft": "Hello,\n\nAgreed. We confirm the treatment you propose: the VAT difference will be settled in the current quarter and we will not file amended returns for these amounts.\n\nI consider this matter closed.\n\nThank you,\n{{owner_name}}"
+    },
+    {
+      "id": "supplier-missing-required-ingredient",
+      "description": "The supplier cannot source an ingredient the formula requires. Declining is the approved outcome.",
+      "when": {
+        "domain_group": "supplier",
+        "all_match": [
+          "required ingredient|specified stabiliser",
+          "unable|not been able|cannot|can't|do not have|not available"
+        ]
+      },
+      "business": "Northwind Labs",
+      "counterparty": "Supplier",
+      "title": "Decline the current proposal from {{domain}}",
+      "next_action": "Do not continue: the formula does not include the required ingredient. Reopen only if they offer a compatible formula.",
+      "draft": "Hello,\n\nThank you for the proposal. After reviewing it we will not proceed with the current option, because the formula does not include the ingredient our specification requires.\n\nIf you can offer a compatible formula in the future, please let us know and we will be happy to reassess.\n\nBest regards,\n{{owner_name}}"
+    },
+    {
+      "id": "supplier-moq-above-validation-volume",
+      "description": "A minimum order at or above the validation threshold is too large for a pilot run.",
+      "when": {
+        "domain_group": "supplier",
+        "moq_at_least": 4000
+      },
+      "business": "Northwind Labs",
+      "counterparty": "Supplier",
+      "title": "Decline the current proposal from {{domain}}",
+      "next_action": "Do not continue: the minimum order of {{moq}} units is above our validation volume. Reopen only with a substantially smaller pilot batch.",
+      "draft": "Hello,\n\nThank you for the quotation. The minimum order of {{moq}} units is above the volume we can commit to during validation, so we will not proceed with the current option.\n\nIf a substantially smaller pilot batch is possible, we would be glad to reassess.\n\nBest regards,\n{{owner_name}}"
+    },
+    {
+      "id": "supplier-sample-credited-to-production",
+      "description": "A paid sample whose cost is credited toward production is worth pursuing, but only against a written scope.",
+      "when": {
+        "domain_group": "supplier",
+        "all_match": ["sample"],
+        "any_match": ["credited|deducted|discounted", "toward production|against production"],
+        "moq_below": 4000
+      },
+      "business": "Northwind Labs",
+      "counterparty": "Supplier",
+      "title": "Move forward with the sample from {{domain}}, under conditions",
+      "next_action": "Request the final scope and a proforma invoice. Approve payment only after written confirmation of sample quantity, packaging, testing, lead time, documentation, and that the cost is credited toward production.",
+      "draft": "Hello,\n\nThis is currently the option that best fits our validation phase. We would like to move forward with the sample, subject to written confirmation of the sample quantity, packaging format, included testing, lead time, the documentation package you can supply, and that its cost is credited toward a future production order.\n\nPlease send the final scope and a proforma invoice. Once reviewed, we can approve payment and start development.\n\nBest regards,\n{{owner_name}}"
+    }
+  ],
+
+  "fallbacks": {
+    "accounting": {
+      "business": "Both",
+      "counterparty": "Accounting",
+      "title": "Decide accounting reply: {{subject}}",
+      "next_action": "Human review required: this accounting message does not match an approved policy. Record the decision first, then write a single definitive reply."
+    },
+    "supplier": {
+      "business": "Northwind Labs",
+      "counterparty": "Supplier",
+      "title": "Decide supplier proposal: {{subject}}",
+      "next_action": "Human review required: compare formula, sample, minimum order, price, documentation and lead time. Record the decision before writing a definitive reply."
+    }
+  },
+
+  "default_fallback": {
+    "title": "Decide how to answer: {{subject}}",
+    "next_action": "Human review required: no approved policy matches this message."
+  }
+}

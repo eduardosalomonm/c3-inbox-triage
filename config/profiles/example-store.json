@@ -1,0 +1,21 @@
+{
+  "_comment": "Fictional profile used by the demo and the tests. Copy this to config/classification.rules.json and replace it with your own businesses and contacts. Everything here is invented; the .example domains are reserved by RFC 2606 and can never belong to anyone.",
+  "shared_business": "Both",
+  "fallback_business": "Unclassified",
+  "known_contacts": [
+    {
+      "name": "Bookkeeping firm",
+      "addresses": ["accounts@bookkeepers.example"],
+      "domains": ["bookkeepers.example"],
+      "business": "Both",
+      "counterparty": "Accounting",
+      "partner_type": "Not applicable",
+      "sensitivity": "financial",
+      "allow_ai_body": false
+    }
+  ],
+  "business_keywords": {
+    "Cedar & Sage": ["cedar & sage", "cedar and sage", "face oil", "lip balm", "body brush", "ritual set"],
+    "Northwind Labs": ["northwind", "northwind labs", "magnesium", "electrolyte", "capsules", "supplement facts"]
+  }
+}

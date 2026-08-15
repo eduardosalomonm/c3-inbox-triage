@@ -1,0 +1,25 @@
+services:
+  n8n:
+    # Pinned on purpose. "latest" turns an unrelated upgrade into a broken inbox
+    # automation on a random morning. This tag is the version the workflows were
+    # built and tested against; check the current release before bumping it.
+    image: docker.n8n.io/n8nio/n8n:2.34.6
+    restart: unless-stopped
+    ports:
+      # Bound to loopback: this instance holds a Gmail token and must not be
+      # reachable from the network.
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
+    environment:
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-Europe/Madrid}
+      - TZ=${GENERIC_TIMEZONE:-Europe/Madrid}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_SECURE_COOKIE=false
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

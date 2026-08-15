@@ -1,0 +1,15 @@
+# Live configuration. Only the .example files belong in the repository.
+.env
+config/operations.json
+config/classification.rules.json
+config/profiles/*.json
+!config/profiles/example-store.json
+
+# Local state
+.n8n-data/
+*.local.json
+*.real.csv
+
+# System and dependencies
+.DS_Store
+node_modules/

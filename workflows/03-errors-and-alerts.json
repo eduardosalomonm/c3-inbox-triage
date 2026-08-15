@@ -1,0 +1,107 @@
+{
+  "name": "03 · Errors and alerts",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e",
+      "name": "Capture error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        0
+      ],
+      "notes": "Set this workflow as the error workflow of the others, in their settings."
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json;\nconst execution = payload.execution || {};\nconst workflow = payload.workflow || {};\nconst error = execution.error || {};\nconst executionId = String(execution.id || 'no-id');\nreturn [{ json: {\n  error_key: `ERR-${executionId}-${Date.now()}`,\n  occurred_at: new Date().toISOString(),\n  workflow_name: String(workflow.name || 'Triage workflow'),\n  execution_id: executionId,\n  execution_url: String(execution.url || ''),\n  last_node: String(execution.lastNodeExecuted || 'unavailable'),\n  message: String(error.message || payload.message || 'Error without detail').slice(0, 4000),\n  status: 'New',\n  acknowledged: false,\n} }];"
+      },
+      "id": "n",
+      "name": "Normalise error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Triage Errors"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "i",
+      "name": "CONFIGURE · Record error",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -280,
+        0
+      ],
+      "notes": "Create a Data Table \"Triage Errors\" with columns: error_key, occurred_at, workflow_name, execution_id, execution_url, last_node, message, status, acknowledged."
+    },
+    {
+      "parameters": {},
+      "id": "a",
+      "name": "CONFIGURE · Alert yourself",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "notes": "Optional. Replace with Gmail → Message → Send addressed to your own mailbox (hello@example.com). This is the only send in the project, and it goes to you, never to a contact."
+    }
+  ],
+  "connections": {
+    "Capture error": {
+      "main": [
+        [
+          {
+            "node": "Normalise error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise error": {
+      "main": [
+        [
+          {
+            "node": "CONFIGURE · Record error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONFIGURE · Record error": {
+      "main": [
+        [
+          {
+            "node": "CONFIGURE · Alert yourself",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
