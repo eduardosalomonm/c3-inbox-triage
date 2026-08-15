@@ -32,7 +32,7 @@
     "threadId": "thread-005",
     "from": "Lab <contact@packrite.example>",
     "subject": "Formula feasibility",
-    "textPlain": "Hello,\n\nWe reviewed your specification. Unfortunately we have not been able to source the stabiliser your specification requires at the stated purity, so we cannot match the formula as written.\n\nRegards,\nPackrite"
+    "textPlain": "Hello,\n\nWe reviewed your specification. Unfortunately we have not been able to source the specified stabiliser at the purity you require, so we cannot match the formula as written.\n\nRegards,\nPackrite"
   },
   {
     "id": "demo-006",

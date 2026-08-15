@@ -95,6 +95,26 @@ assert.equal(buildDecision(email({ from: 'other@stranger.example' }), policies),
 assert.equal(buildDecision(email({ from: policies.mailbox }), policies), null);
 console.log('✓ undeclared senders and the mailbox itself are ignored');
 
+// Every rule in the shipped config must be exercised by the demo inbox. Without
+// this, neutralising the wording of one fixture quietly left a rule unreachable:
+// the demo still ran, the suite still passed, and one rule had simply stopped
+// firing. A rule nobody exercises is a rule nobody knows is broken.
+const inbox = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples/inbox.json'), 'utf8'));
+const fired = new Set(
+  inbox.map((message) => buildDecision(message, policies))
+    .filter(Boolean)
+    .map((decision) => decision.matched_rule)
+    .filter(Boolean),
+);
+const unexercised = policies.rules.map((rule) => rule.id).filter((id) => !fired.has(id));
+assert.deepEqual(unexercised, [],
+  `these rules never fire on examples/inbox.json, so nothing proves they work:\n  ${unexercised.join('\n  ')}`);
+// And the fallback path has to be exercised too, not just the happy rules.
+assert.ok(inbox.map((message) => buildDecision(message, policies))
+  .some((decision) => decision && !decision.matched_rule),
+'the demo inbox should include a message that no rule matches');
+console.log(`✓ all ${policies.rules.length} configured rules and the fallback fire on the demo inbox`);
+
 // Traceability: every ticket points back at its message and thread.
 assert.equal(highMoq.source_message_id, 'message-1');
 assert.equal(highMoq.source_thread_id, 'thread-1');
