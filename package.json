@@ -6,8 +6,9 @@
   "keywords": ["n8n", "gmail", "email", "triage", "automation", "workflow", "rules-engine"],
   "scripts": {
     "demo": "node scripts/demo.js",
+    "doctor": "node scripts/doctor.js",
     "build:workflows": "node scripts/build-workflows.js",
-    "test": "node tests/privacy.test.js && node tests/taxonomy.test.js && node tests/workflows.test.js && node tests/classifier.test.js && node tests/decision-engine.test.js && node tests/mime-draft.test.js"
+    "test": "node tests/privacy.test.js && node tests/configuration.test.js && node tests/taxonomy.test.js && node tests/workflows.test.js && node tests/classifier.test.js && node tests/decision-engine.test.js && node tests/mime-draft.test.js"
   },
   "engines": {
     "node": ">=18"

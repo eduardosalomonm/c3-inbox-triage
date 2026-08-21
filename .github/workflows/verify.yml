@@ -17,6 +17,9 @@ jobs:
       - name: Demo runs on a clean checkout
         run: node scripts/demo.js
 
+      - name: Configuration preflight
+        run: npm run doctor
+
       - name: Test suite
         run: npm test
 

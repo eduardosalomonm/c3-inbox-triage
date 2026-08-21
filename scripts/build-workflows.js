@@ -17,20 +17,15 @@
 const fs = require('fs');
 const path = require('path');
 
-const { loadRules } = require('../lib/load-rules');
+const { loadConfiguration } = require('../lib/configuration');
 
 const root = path.resolve(__dirname, '..');
 const workflowsDir = path.join(root, 'workflows');
-
-const RULES_FILE = process.env.TRIAGE_RULES || 'config/profiles/example-store.json';
-const POLICIES_FILE = process.env.TRIAGE_POLICIES || 'config/operations.example.json';
 
 const CLASSIFY_FILE = 'workflows/01-classify-and-label.json';
 const OPERATE_FILE = 'workflows/02-tickets-and-drafts.json';
 const ERRORS_FILE = 'workflows/03-errors-and-alerts.json';
 const PANEL_FILE = 'workflows/04-review-panel.json';
-
-const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
 
 function inlineLibrary(relative) {
   return fs
@@ -299,8 +294,7 @@ return [{ json: { ticket_key: ticketKey, status, needs_review: !['Approved','Sen
 }
 
 function build() {
-  const rules = loadRules(path.join(root, RULES_FILE));
-  const policies = readJson(POLICIES_FILE);
+  const { rules, policies } = loadConfiguration({ root });
   return {
     [CLASSIFY_FILE]: classifyWorkflow(rules, policies),
     [OPERATE_FILE]: operateWorkflow(policies),
@@ -321,5 +315,5 @@ if (require.main === module) write();
 
 module.exports = {
   build, write, buildClassifierCode, buildDecisionCode, buildIntakeQuery,
-  CLASSIFY_FILE, OPERATE_FILE, ERRORS_FILE, PANEL_FILE, RULES_FILE, POLICIES_FILE,
+  CLASSIFY_FILE, OPERATE_FILE, ERRORS_FILE, PANEL_FILE,
 };

@@ -4,10 +4,12 @@
 
 ```bash
 node scripts/demo.js   # see it work on the fictional inbox
-npm test               # six suites, no dependencies, no network
+npm run doctor         # read-only configuration preflight
+npm test               # seven suites, no dependencies, no network
 ```
 
-There is no build step and no `node_modules`. Node 18+ is the only requirement.
+There is no dependency install or compile step and no `node_modules`. Node 18+ is
+the only requirement; `build:workflows` only regenerates JSON artefacts.
 
 ## Before you open a pull request
 
@@ -21,6 +23,9 @@ protect properties that are easy to break by accident:
   libraries. If you change `lib/`, run `npm run build:workflows` and commit the
   result. This suite also fails if a Gmail node gains a `send` or `reply`
   operation, which is the project's core promise.
+- **`configuration.test.js`** — live configuration is loaded and validated through
+  the same interface as the workflow generator. Add every new invariant here so a
+  bad rule fails before it reaches n8n.
 - **`taxonomy.test.js`** — `COUNTERPARTIES` in `lib/classifier.js` is the single
   source of truth. Adding a counterparty means updating the schema, the prompt and
   the label list in the README too. The test tells you exactly which one you

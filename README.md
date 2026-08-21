@@ -98,28 +98,48 @@ name, and a label that does not exist is a label that does not get applied.
 
 ## Configuration
 
-Two files, both merged from an example you copy:
+The reusable base is combined with two private files copied from examples:
 
 | File | Holds | In git |
 |---|---|---|
 | `config/base.generic.json` | Reusable half: counterparty and partner keywords | yes |
-| `config/profiles/<you>.json` | Your businesses, contacts and shared/fallback names | no |
+| `config/classification.rules.json` | Your businesses, contacts and shared/fallback names | no |
 | `config/operations.json` | Mailbox, domain groups and decision rules | no |
 
 ```bash
-cp config/profiles/example-store.json config/profiles/my-store.json
+cp config/profiles/example-store.json config/classification.rules.json
 cp config/operations.example.json config/operations.json
+npm run doctor
 ```
 
 `lib/load-rules.js` merges the base under your profile: a key you define replaces
 the base outright, and keys you omit come from the base. So a profile only needs
 your businesses and contacts, never the whole taxonomy.
 
+`npm run doctor` is a read-only preflight. It finds the two live files
+automatically, validates them through the same interface used by the workflow
+generator, and reports every problem together. It catches duplicate domains,
+invalid email addresses and regexes, unknown categories or placeholders,
+impossible dates, contradictory thresholds and rules that the Gmail intake query
+can never reach. It does not start n8n, contact Gmail or change files.
+
+To keep several profiles outside the standard paths, select them explicitly:
+
+```bash
+TRIAGE_RULES=config/profiles/my-store.json \
+TRIAGE_POLICIES=config/my-operations.json \
+npm run doctor
+```
+
 Check a single message against your rules without connecting anything:
 
 ```bash
-node scripts/classify-email.js message.json config/profiles/my-store.json
+node scripts/classify-email.js message.json
 ```
+
+It uses the same discovered and validated configuration as `doctor` and the
+workflow generator. Pass a rules path as the second argument only when testing an
+alternate profile; the selected operations file is still validated with it.
 
 ## Decision rules
 
@@ -153,8 +173,9 @@ conditions it does not declare are not checked.
 | `moq_below` | a quantity was found and is below this |
 
 `{{domain}}`, `{{sender}}`, `{{subject}}`, `{{moq}}` and `{{owner_name}}` are
-available in `title`, `next_action` and `draft`. An unknown placeholder is left
-visible rather than blanked, so a typo shows up in review instead of vanishing.
+available in `title`, `next_action` and `draft`. The engine leaves an unknown
+placeholder visible rather than silently blanking it, and `npm run doctor`
+prevents that typo from reaching a generated workflow.
 
 A rule with no `draft` is still useful: it records the decision without pretending
 to know the wording. When no rule matches, the message becomes a ticket marked
@@ -166,13 +187,14 @@ to know the wording. When no rule matches, the message becomes a ticket marked
 2. `docker compose up -d`, then open <http://localhost:5678> and create the owner
    account. The port is bound to loopback; do not expose it.
 3. Create the Gmail labels listed above.
-4. `npm run build:workflows` to generate the workflows from *your* config.
-5. Import the four files in `workflows/` and pick your Gmail credential in each
+4. Run `npm run doctor`; correct every reported configuration problem.
+5. `npm run build:workflows` to generate the workflows from *your* config.
+6. Import the four files in `workflows/` and pick your Gmail credential in each
    Gmail node. Scopes: `gmail.modify` and `gmail.compose`. Not `gmail.send`.
-6. Create two n8n Data Tables: `Triage Tickets` and `Triage Errors`.
-7. Label ten harmless messages `Triage/Process` and run workflow 01 **manually**.
+7. Create two n8n Data Tables: `Triage Tickets` and `Triage Errors`.
+8. Label ten harmless messages `Triage/Process` and run workflow 01 **manually**.
    Check the labels it applied before going further.
-8. Run 02 manually, read every draft, and only then consider a schedule.
+9. Run 02 manually, read every draft, and only then consider a schedule.
 
 The workflows ship inactive on purpose. Nodes named `CONFIGURE · …` are the
 handful of steps that need your own account and cannot be generated.
@@ -197,6 +219,8 @@ extraction step would call a paid model.
 - No send or reply operation exists in any generated workflow.
 - Generated Code nodes parse, and carry no `require()` and no credentials.
 - The mailbox read is bounded by declared domains and an intake date.
+- One configuration preflight protects both local tools and generated workflows.
+- Duplicate domains, invalid regexes and unreachable decision rules fail before import.
 - A counterparty outside the taxonomy throws instead of being written to Gmail.
 - Header injection through a crafted subject cannot add headers to a draft.
 - Every address in this repository is on a domain reserved for documentation.

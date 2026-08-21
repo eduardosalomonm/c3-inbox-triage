@@ -13,12 +13,15 @@ const path = require('path');
 const fs = require('fs');
 const { classifyEmail } = require('../lib/classifier');
 const { buildDecision } = require('../lib/decision-engine');
-const { loadRules } = require('../lib/load-rules');
+const { loadConfiguration } = require('../lib/configuration');
 
 const root = path.join(__dirname, '..');
 const inbox = JSON.parse(fs.readFileSync(path.join(root, 'examples/inbox.json'), 'utf8'));
-const rules = loadRules(path.join(root, 'config/profiles/example-store.json'));
-const policies = JSON.parse(fs.readFileSync(path.join(root, 'config/operations.example.json'), 'utf8'));
+const { rules, policies } = loadConfiguration({
+  root,
+  rulesFile: 'config/profiles/example-store.json',
+  policiesFile: 'config/operations.example.json',
+});
 
 const useColour = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code, value) => (useColour ? `\u001b[${code}m${value}\u001b[0m` : value);

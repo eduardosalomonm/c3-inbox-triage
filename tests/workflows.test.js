@@ -8,8 +8,9 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const {
-  build, buildIntakeQuery, OPERATE_FILE, POLICIES_FILE,
+  build, buildIntakeQuery, OPERATE_FILE,
 } = require('../scripts/build-workflows');
+const { loadConfiguration } = require('../lib/configuration');
 
 const root = path.join(__dirname, '..');
 const generated = build();
@@ -58,7 +59,7 @@ assert.ok(codeNodes >= 4, 'expected the generated workflows to carry the librari
 
 // The mailbox read must stay bounded: only declared domains, only from the intake
 // date. A workflow that reads the whole inbox by default is one nobody should install.
-const policies = JSON.parse(fs.readFileSync(path.join(root, POLICIES_FILE), 'utf8'));
+const { policies } = loadConfiguration({ root });
 const query = buildIntakeQuery(policies);
 const domains = [...new Set(Object.values(policies.domains || {}).flat())];
 assert.ok(domains.length > 0, 'the example config declares no domain groups');
