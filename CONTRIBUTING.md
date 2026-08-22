@@ -13,7 +13,7 @@ the only requirement; `build:workflows` only regenerates JSON artefacts.
 
 ## Before you open a pull request
 
-`npm test` has to pass. It is not only correctness — three of the suites exist to
+`npm test` has to pass. It is not only correctness — four of the suites exist to
 protect properties that are easy to break by accident:
 
 - **`privacy.test.js`** — every email address in the repository must be on a

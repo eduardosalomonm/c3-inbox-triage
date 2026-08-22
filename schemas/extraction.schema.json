@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Shared inbox extraction",
-  "$comment": "Contract for the optional LLM extraction step. The deterministic layer validates against this before anything is written, so a model that invents a category is rejected instead of silently mislabelling a message.",
+  "$comment": "Contract for the optional LLM extraction step. That step is not wired into the generated workflows. Any future adapter must validate against this before writing data, so a model that invents a category is rejected instead of silently mislabelling a message.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "business": {
-      "$comment": "Deliberately not an enum: businesses are defined per installation in config/profiles/. lib/classifier.js rejects any value outside the profile's business_keywords plus the shared and fallback names.",
+      "$comment": "Deliberately not an enum: businesses are defined by each installation's classification rules. lib/classifier.js rejects any value outside business_keywords plus the shared and fallback names.",
       "type": "string",
       "minLength": 1,
       "maxLength": 80

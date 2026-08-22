@@ -1,5 +1,7 @@
 # Live configuration. Only the .example files belong in the repository.
 .env
+.env.*
+!.env.example
 config/operations.json
 config/classification.rules.json
 config/profiles/*.json
@@ -9,6 +11,18 @@ config/profiles/*.json
 .n8n-data/
 *.local.json
 *.real.csv
+*.sqlite
+*.sqlite3
+*.db
+
+# Generated output, caches and logs
+coverage/
+dist/
+build/
+output/
+.cache/
+*.log
+*.tmp
 
 # System and dependencies
 .DS_Store

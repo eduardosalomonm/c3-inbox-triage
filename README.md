@@ -222,7 +222,7 @@ extraction step would call a paid model.
 - One configuration preflight protects both local tools and generated workflows.
 - Duplicate domains, invalid regexes and unreachable decision rules fail before import.
 - A counterparty outside the taxonomy throws instead of being written to Gmail.
-- Header injection through a crafted subject cannot add headers to a draft.
+- The optional raw-MIME helper sanitises crafted subjects before a direct Gmail API call.
 - Every address in this repository is on a domain reserved for documentation.
 - The schema, the prompt and this README cannot drift from the code's taxonomy.
 
@@ -236,6 +236,8 @@ extraction step would call a paid model.
   loopback and is intended for a single local operator. Do not expose it.
 - The optional LLM extraction step is specified (`schemas/`, `prompts/`) but not
   wired into a workflow; the deterministic path is what ships.
+- `lib/mime-draft.js` is an optional helper for a direct Gmail API adapter. The
+  generated n8n workflows use the native Gmail Draft node and do not call it.
 
 ## Licence
 
