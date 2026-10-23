@@ -18,7 +18,7 @@ function relative(file) {
 }
 
 try {
-  const { rules, policies, paths } = loadConfiguration({ root });
+  const { rules, policies, paths, warnings } = loadConfiguration({ root });
   const workflows = build();
   const domainCount = new Set(Object.values(policies.domains).flat()).size;
 
@@ -30,6 +30,9 @@ try {
   console.log(`  ${Object.keys(policies.domains).length} domain groups · ${domainCount} domains`);
   console.log(`  ${policies.rules.length} decision rules`);
   console.log(`✓ ${Object.keys(workflows).length} inactive workflows can be generated`);
+  for (const warning of warnings) console.log(`⚠ ${warning}`);
+  const fictional = [paths.rules, paths.policies].some((file) => /example/.test(path.basename(file)));
+  if (fictional) console.log('⚠ using the fictional example configuration; run npm run setup to create your own');
   console.log('✓ no mailbox was contacted and no files were changed');
 } catch (error) {
   if (error instanceof ConfigurationError) {

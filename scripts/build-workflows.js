@@ -71,7 +71,8 @@ const chain = (...names) => names.slice(0, -1).reduce((connections, name, index)
 }, {});
 
 function classifyWorkflow(rules, policies) {
-  const prefix = policies.label_prefix || rules.label_prefix || 'Triage';
+  // Resolved once by loadConfiguration, so classifier and label steps agree.
+  const prefix = rules.label_prefix;
   return {
     name: 'Inbox Desk · 01 · Classify and label',
     nodes: [
@@ -87,7 +88,14 @@ function classifyWorkflow(rules, policies) {
       node('c', 'Classify', 'n8n-nodes-base.code', { jsCode: buildClassifierCode(rules) }, [-340, 0]),
       node('l', 'Resolve label IDs', 'n8n-nodes-base.code', {
         jsCode: 'const ids = ' + JSON.stringify(policies.gmail_label_ids || {}) + ';\n' +
-          'return $input.all().map((item, index) => { const names = item.json.triage.gmail_labels; if (!item.json.id || !Array.isArray(names) || !names.length || names.some((name) => !ids[name]) || !ids[' + JSON.stringify(prefix + '/Done') + ']) throw new Error("Configure every Gmail label ID before running"); return { json: { ...item.json, label_ids: names.map((name) => ids[name]), done_id: ids[' + JSON.stringify(prefix + '/Done') + '] }, pairedItem: { item: index } }; });',
+          'const done = ' + JSON.stringify(prefix + '/Done') + ';\n' +
+          'return $input.all().map((item, index) => {\n' +
+          '  const names = item.json.triage && item.json.triage.gmail_labels;\n' +
+          '  if (!item.json.id || !Array.isArray(names) || !names.length) throw new Error("A message reached labelling without an ID or classification; nothing was labelled.");\n' +
+          '  const missing = [...names, done].filter((name) => !ids[name]);\n' +
+          '  if (missing.length) throw new Error("No Gmail label ID configured for: " + missing.join(", ") + ". Add them to gmail_label_ids (npm run labels lists them), rebuild and re-import. Nothing was labelled.");\n' +
+          '  return { json: { ...item.json, label_ids: names.map((name) => ids[name]), done_id: ids[done] }, pairedItem: { item: index } };\n' +
+          '});',
       }, [-100, 0]),
       node('a', 'Apply labels', 'n8n-nodes-base.gmail', {
         resource: 'message', operation: 'addLabels', messageId: '={{ $json.id }}', labelIds: '={{ $json.label_ids }}',

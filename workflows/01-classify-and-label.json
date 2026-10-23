@@ -48,7 +48,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const ids = {};\nreturn $input.all().map((item, index) => { const names = item.json.triage.gmail_labels; if (!item.json.id || !Array.isArray(names) || !names.length || names.some((name) => !ids[name]) || !ids[\"Triage/Done\"]) throw new Error(\"Configure every Gmail label ID before running\"); return { json: { ...item.json, label_ids: names.map((name) => ids[name]), done_id: ids[\"Triage/Done\"] }, pairedItem: { item: index } }; });"
+        "jsCode": "const ids = {};\nconst done = \"Triage/Done\";\nreturn $input.all().map((item, index) => {\n  const names = item.json.triage && item.json.triage.gmail_labels;\n  if (!item.json.id || !Array.isArray(names) || !names.length) throw new Error(\"A message reached labelling without an ID or classification; nothing was labelled.\");\n  const missing = [...names, done].filter((name) => !ids[name]);\n  if (missing.length) throw new Error(\"No Gmail label ID configured for: \" + missing.join(\", \") + \". Add them to gmail_label_ids (npm run labels lists them), rebuild and re-import. Nothing was labelled.\");\n  return { json: { ...item.json, label_ids: names.map((name) => ids[name]), done_id: ids[done] }, pairedItem: { item: index } };\n});"
       },
       "id": "l",
       "name": "Resolve label IDs",
