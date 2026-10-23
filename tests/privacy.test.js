@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const SKIP_DIRS = new Set(['.git', 'node_modules', '.n8n-data']);
+const SKIP_DIRS = new Set(['.git', 'node_modules', '.n8n-data', '.inbox-desk-data']);
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -29,8 +29,8 @@ const files = walk(root).filter((file) => /\.(js|json|md|yml|yaml|sh|example)$/.
 
 const ADDRESS = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const isReserved = (host) => /(^|\.)example$/i.test(host)
-  || /(^|\.)(example|test|invalid|localhost)\.(com|net|org)$/i.test(host)
-  || /^(example|test|invalid|localhost)$/i.test(host);
+  || /(^|\.)example\.(com|net|org)$/i.test(host)
+  || /(^|\.)(test|invalid|localhost)$/i.test(host);
 
 const offenders = [];
 for (const file of files) {
@@ -39,7 +39,7 @@ for (const file of files) {
   const contents = fs.readFileSync(file, 'utf8');
   for (const address of contents.match(ADDRESS) || []) {
     const host = address.split('@').pop().toLowerCase();
-    if (!isReserved(host)) offenders.push(`${relative}: ${address}`);
+    if (!isReserved(host)) offenders.push(`${relative}: non-documentation address (redacted)`);
   }
 }
 

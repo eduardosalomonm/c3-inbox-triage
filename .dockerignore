@@ -1,0 +1,6 @@
+*
+!lib/
+!lib/**
+!scripts/
+!scripts/**
+!Dockerfile.desk

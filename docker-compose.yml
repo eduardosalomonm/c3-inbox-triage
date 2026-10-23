@@ -1,9 +1,30 @@
 services:
+  inbox-desk:
+    build:
+      context: .
+      dockerfile: Dockerfile.desk
+    working_dir: /app
+    user: node
+    command: node scripts/desk-server.js
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      - INBOX_DESK_KEY=${INBOX_DESK_KEY:?Set a random Inbox Desk key in .env}
+      - INBOX_DESK_BIND=0.0.0.0
+      - INBOX_DESK_DATA=/home/node/data
+    volumes:
+      - inbox_desk_data:/home/node/data
   n8n:
     # Pinned on purpose. "latest" turns an unrelated upgrade into a broken inbox
     # automation on a random morning. This tag is the version the workflows were
     # built and tested against; check the current release before bumping it.
-    image: docker.n8n.io/n8nio/n8n:2.34.6
+    image: docker.n8n.io/n8nio/n8n:2.37.7
     restart: unless-stopped
     ports:
       # Bound to loopback: this instance holds a Gmail token and must not be
@@ -23,3 +44,4 @@ services:
 
 volumes:
   n8n_data:
+  inbox_desk_data:

@@ -9,6 +9,7 @@ config/profiles/*.json
 
 # Local state
 .n8n-data/
+.inbox-desk-data/
 *.local.json
 *.real.csv
 *.sqlite

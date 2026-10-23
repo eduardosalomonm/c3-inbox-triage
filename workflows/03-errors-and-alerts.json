@@ -1,5 +1,5 @@
 {
-  "name": "03 · Errors and alerts",
+  "name": "Inbox Desk · 03 · Errors and alerts",
   "nodes": [
     {
       "parameters": {},
@@ -50,18 +50,6 @@
         0
       ],
       "notes": "Create a Data Table \"Triage Errors\" with columns: error_key, occurred_at, workflow_name, execution_id, execution_url, last_node, message, status, acknowledged."
-    },
-    {
-      "parameters": {},
-      "id": "a",
-      "name": "CONFIGURE · Alert yourself",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [
-        -40,
-        0
-      ],
-      "notes": "Optional. Replace with Gmail → Message → Send addressed to your own mailbox (hello@example.com). This is the only send in the project, and it goes to you, never to a contact."
     }
   ],
   "connections": {
@@ -81,17 +69,6 @@
         [
           {
             "node": "CONFIGURE · Record error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "CONFIGURE · Record error": {
-      "main": [
-        [
-          {
-            "node": "CONFIGURE · Alert yourself",
             "type": "main",
             "index": 0
           }

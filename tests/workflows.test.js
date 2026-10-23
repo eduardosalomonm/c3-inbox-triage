@@ -56,6 +56,21 @@ for (const [relative, workflow] of Object.entries(generated)) {
   }
 }
 assert.ok(codeNodes >= 4, 'expected the generated workflows to carry the libraries');
+for (const workflow of Object.values(generated)) {
+  for (const node of workflow.nodes) {
+    assert.notEqual(node.type, 'n8n-nodes-base.webhook', 'public exports must not create unauthenticated webhooks');
+    assert.notEqual(node.type, 'n8n-nodes-base.noOp', 'no placeholder write operations');
+    assert.notEqual(node.retryOnFail, true, 'blind retries must not repeat an ambiguous external write');
+    if (node.type === 'n8n-nodes-base.gmail') {
+      assert.ok(['getAll', 'addLabels', 'create'].includes(node.parameters.operation));
+      if (node.parameters.operation === 'create') assert.equal(node.parameters.resource, 'draft');
+    }
+    if (node.type === 'n8n-nodes-base.httpRequest') {
+      assert.ok(['http://inbox-desk:8787/claim', 'http://inbox-desk:8787/complete'].includes(node.parameters.url));
+      assert.equal(node.parameters.genericAuthType, 'httpHeaderAuth');
+    }
+  }
+}
 
 // The mailbox read must stay bounded: only declared domains, only from the intake
 // date. A workflow that reads the whole inbox by default is one nobody should install.
@@ -69,6 +84,8 @@ for (const domain of domains) {
 assert.match(query, /^after:\d{4}\/\d{2}\/\d{2} \{/, 'the intake query must be bounded by date');
 
 const operate = generated[OPERATE_FILE];
+assert.equal(operate.nodes.find((node) => node.name === 'Read approved senders').parameters.returnAll, true,
+  'intake must traverse pages instead of permanently repeating the same top batch');
 const gmailNodes = operate.nodes.filter((node) => node.type === 'n8n-nodes-base.gmail');
 assert.ok(gmailNodes.length > 0, 'the operating workflow should touch Gmail');
 for (const node of gmailNodes) {
@@ -89,3 +106,17 @@ assert.deepEqual(stale, [],
   `these workflows do not reflect the current libraries, run npm run build:workflows:\n  ${stale.join('\n  ')}`);
 
 console.log(`✓ workflows: ${Object.keys(generated).length} generated, ${codeNodes} code nodes parse, no sends, no credentials, in sync`);
+
+// Native n8n Gmail simple:false passes mailparser AddressObject + text,
+// not raw payload.headers[]. Exercise the actual generated Code boundary.
+const fixture = require('../examples/inbox.json').find((message) => message.from.includes('fillcraft.example'));
+const address = fixture.from.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)[0];
+const native = { ...fixture, from: { value: [{ address, name: 'Fictional supplier' }], text: fixture.from }, text: fixture.textPlain || fixture.text || fixture.snippet, textPlain: undefined,
+  headers: { from: `From: ${fixture.from}`, subject: `Subject: ${fixture.subject}` } };
+const decideCode = operate.nodes.find((node) => node.name === 'Decide and build ticket').parameters.jsCode;
+const decideNative = new Function('$input', decideCode)({ all: () => [{ json: native }] });
+assert.equal(decideNative.length, 1);
+assert.equal(decideNative[0].json.source_from, address);
+assert.equal(decideNative[0].json.draft_status, 'Prepared - review');
+assert.deepEqual(decideNative[0].pairedItem, { item: 0 });
+console.log('✓ generated decision Code accepts native mailparser-style Gmail data and keeps item linkage');

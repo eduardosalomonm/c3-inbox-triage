@@ -1,5 +1,5 @@
 {
-  "name": "01 · Classify and label",
+  "name": "Inbox Desk · 01 · Classify and label",
   "nodes": [
     {
       "parameters": {},
@@ -47,28 +47,49 @@
       ]
     },
     {
-      "parameters": {},
+      "parameters": {
+        "jsCode": "const ids = {};\nreturn $input.all().map((item, index) => { const names = item.json.triage.gmail_labels; if (!item.json.id || !Array.isArray(names) || !names.length || names.some((name) => !ids[name]) || !ids[\"Triage/Done\"]) throw new Error(\"Configure every Gmail label ID before running\"); return { json: { ...item.json, label_ids: names.map((name) => ids[name]), done_id: ids[\"Triage/Done\"] }, pairedItem: { item: index } }; });"
+      },
       "id": "l",
-      "name": "CONFIGURE · Apply labels",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "name": "Resolve label IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         -100,
         0
-      ],
-      "notes": "Replace with Gmail → Message → Add Label. Map the label IDs to {{ $json.triage.gmail_labels }}. Gmail needs label IDs, not names, so you select them once in the node after creating them."
+      ]
     },
     {
-      "parameters": {},
-      "id": "d",
-      "name": "CONFIGURE · Mark Triage/Done",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": "={{ $json.label_ids }}"
+      },
+      "id": "a",
+      "name": "Apply labels",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
       "position": [
         140,
         0
-      ],
-      "notes": "Apply only after every other write succeeded, so a failed run is retried cleanly."
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Resolve label IDs').item.json.id }}",
+        "labelIds": "={{ [$('Resolve label IDs').item.json.done_id] }}"
+      },
+      "id": "d",
+      "name": "Mark processed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        380,
+        0
+      ]
     }
   ],
   "connections": {
@@ -98,18 +119,29 @@
       "main": [
         [
           {
-            "node": "CONFIGURE · Apply labels",
+            "node": "Resolve label IDs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "CONFIGURE · Apply labels": {
+    "Resolve label IDs": {
       "main": [
         [
           {
-            "node": "CONFIGURE · Mark Triage/Done",
+            "node": "Apply labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply labels": {
+      "main": [
+        [
+          {
+            "node": "Mark processed",
             "type": "main",
             "index": 0
           }

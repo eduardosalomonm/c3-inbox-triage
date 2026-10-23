@@ -1,4 +1,6 @@
-# Inbox triage for n8n
+# Inbox Desk
+
+Email classification and reply drafts for n8n and Gmail.
 
 Deterministic triage for a shared mailbox. It sorts mail on two axes, opens a
 ticket with a proposed decision, and prepares a reply as a **Gmail draft**.
@@ -8,7 +10,7 @@ workflows, and a test fails the build if one appears.
 
 ## See it work in 30 seconds
 
-No Gmail, no Docker, no n8n, no API key, no `npm install`. Node 18+ and:
+No Gmail, no Docker, no n8n, no API key, no `npm install`. Node 24 LTS or Node 26 and:
 
 ```bash
 node scripts/demo.js
@@ -181,30 +183,17 @@ A rule with no `draft` is still useful: it records the decision without pretendi
 to know the wording. When no rule matches, the message becomes a ticket marked
 **Needs human decision** with no draft at all.
 
-## Running it against a real mailbox
+## Authenticated local app and n8n setup
 
-1. `cp .env.example .env` and put a long random value in `N8N_ENCRYPTION_KEY`.
-2. `docker compose up -d`, then open <http://localhost:5678> and create the owner
-   account. The port is bound to loopback; do not expose it.
-3. Create the Gmail labels listed above.
-4. Run `npm run doctor`; correct every reported configuration problem.
-5. `npm run build:workflows` to generate the workflows from *your* config.
-6. Import the four files in `workflows/` and pick your Gmail credential in each
-   Gmail node. Scopes: `gmail.modify` and `gmail.compose`. Not `gmail.send`.
-7. Create two n8n Data Tables: `Triage Tickets` and `Triage Errors`.
-8. Label ten harmless messages `Triage/Process` and run workflow 01 **manually**.
-   Check the labels it applied before going further.
-9. Run 02 manually, read every draft, and only then consider a schedule.
+The operational panel is now Inbox Desk’s authenticated sidecar, not a public n8n
+webhook. It includes ticket review and explicit recovery of uncertain Gmail writes.
+See [SETUP.md](SETUP.md) for exact profile, labels, service credentials,
+error-table schema and supervised acceptance checklist.
 
-The workflows ship inactive on purpose. Nodes named `CONFIGURE · …` are the
-handful of steps that need your own account and cannot be generated.
-
-| Workflow | Does |
-|---|---|
-| `01-classify-and-label` | Reads `Triage/Process`, classifies, applies labels |
-| `02-tickets-and-drafts` | Reads approved domains, decides, writes tickets and drafts |
-| `03-errors-and-alerts` | Records failures; set it as the others' error workflow |
-| `04-review-panel` | Local page at `/webhook/triage-review` to read and update tickets |
+- Run `npm run demo` for the fictional no-network CLI demo.
+- Run `npm test` and `npm run test:integration` for local tests.
+- Follow SETUP before connecting anything real. All workflows ship inactive.
+- Existing videos are illustrative synthetic walkthroughs, not evidence of a real-mailbox pilot.
 
 ## What it costs
 
@@ -232,8 +221,11 @@ extraction step would call a paid model.
   another mail provider is a matter of replacing the read and draft nodes.
 - Keyword scoring is deliberately simple. It is meant to be read and corrected by
   the person who owns the inbox, not to be the best possible classifier.
-- The review panel has no authentication and no CSRF protection. It is bound to
-  loopback and is intended for a single local operator. Do not expose it.
+- The panel requires authentication and CSRF checks. Basic authentication is only
+  suitable on loopback; remote hosting requires TLS and deployment review.
+- Uncertain Gmail writes stop for manual reconciliation, not automatic retry.
+- Intake follows all result pages within the configured date/domain window.
+  Keep that window narrow: full bodies are loaded, so a large backfill costs memory.
 - The optional LLM extraction step is specified (`schemas/`, `prompts/`) but not
   wired into a workflow; the deterministic path is what ships.
 - `lib/mime-draft.js` is an optional helper for a direct Gmail API adapter. The

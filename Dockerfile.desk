@@ -1,0 +1,7 @@
+FROM node:24.20.0-alpine
+RUN mkdir -p /home/node/data && chown node:node /home/node/data
+WORKDIR /app
+COPY --chown=node:node lib ./lib
+COPY --chown=node:node scripts ./scripts
+USER node
+CMD ["node", "scripts/desk-server.js"]

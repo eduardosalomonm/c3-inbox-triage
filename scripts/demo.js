@@ -40,7 +40,7 @@ const wrap = (text, width, indent) => String(text)
   }, [])
   .join(`\n${indent}`);
 
-console.log(`\n${bold('Inbox triage demo')} ${dim('· fictional data, nothing leaves this machine')}\n`);
+console.log(`\n${bold('Inbox Desk demo')} ${dim('· fictional data, nothing leaves this machine')}\n`);
 
 const counters = { review: 0, drafts: 0, decisions: 0 };
 
