@@ -33,11 +33,32 @@ REVIEW Manufacturing quotation
 0 emails sent.
 ```
 
-Then run the tests, which need nothing either:
+Then see the review panel with the same fictional tickets, one in each state a
+real operator meets (a draft waiting, a decision to make, a Gmail write to check):
+
+```bash
+npm run desk:demo
+```
+
+It prints a loopback address and a one-off password, and deletes its temporary
+store when you stop it. The tests need nothing either:
 
 ```bash
 npm test
 ```
+
+## From zero to a supervised first run
+
+| Step | Command | What it does |
+|---|---|---|
+| 1 | `npm run setup` | Creates your private profile, operations file and `.env` with two random keys. Never overwrites. |
+| 2 | edit two JSON files | Your businesses and contacts; your mailbox, sender domains and decision rules. |
+| 3 | `npm run doctor` | Read-only check of both files. Repeat until it reports no problems. |
+| 4 | `npm run labels` | Lists the Gmail labels to create and the `gmail_label_ids` still missing. |
+| 5 | `npm run build:workflows` | Generates the four n8n workflows from your configuration. |
+| 6 | [SETUP.md](SETUP.md) | Docker, credentials, import, and the supervised acceptance checklist. |
+
+Nothing in steps 1–5 contacts Gmail, starts a service or sends anything.
 
 ## Why it is built this way
 
@@ -94,9 +115,11 @@ Triage/Business/<your business>
 Triage/Partner/<subtype>
 ```
 
-`Triage` is the default prefix; set `label_prefix` to change it. Create these
-labels in Gmail before connecting the workflow — the classifier asks for them by
-name, and a label that does not exist is a label that does not get applied.
+`Triage` is the default prefix; set `label_prefix` in `config/operations.json` to
+change it (the profile may declare it instead, but not differently). You do not
+need to work out this list by hand: `npm run labels` prints exactly the labels
+your configuration can apply, and which of them still lack a Gmail label ID.
+Workflow 01 refuses to label anything while an ID is missing, and says which.
 
 ## Configuration
 
@@ -109,8 +132,7 @@ The reusable base is combined with two private files copied from examples:
 | `config/operations.json` | Mailbox, domain groups and decision rules | no |
 
 ```bash
-cp config/profiles/example-store.json config/classification.rules.json
-cp config/operations.example.json config/operations.json
+npm run setup     # copies both examples and creates .env; never overwrites
 npm run doctor
 ```
 
@@ -122,8 +144,10 @@ your businesses and contacts, never the whole taxonomy.
 automatically, validates them through the same interface used by the workflow
 generator, and reports every problem together. It catches duplicate domains,
 invalid email addresses and regexes, unknown categories or placeholders,
-impossible dates, contradictory thresholds and rules that the Gmail intake query
-can never reach. It does not start n8n, contact Gmail or change files.
+impossible dates, contradictory thresholds, rules that the Gmail intake query
+can never reach, a conflicting label prefix and placeholder label IDs. It also
+warns about labels that still have no ID. It does not start n8n, contact Gmail
+or change files.
 
 To keep several profiles outside the standard paths, select them explicitly:
 
@@ -186,11 +210,14 @@ to know the wording. When no rule matches, the message becomes a ticket marked
 ## Authenticated local app and n8n setup
 
 The operational panel is now Inbox Desk’s authenticated sidecar, not a public n8n
-webhook. It includes ticket review and explicit recovery of uncertain Gmail writes.
+webhook. It opens on what needs you: Gmail writes to check first, then decisions,
+with Approve, Close and Reopen buttons, the prepared reply, and a link to the
+conversation in Gmail. It warns when the ticket store is locked, and
+`GET /health` (authenticated) reports the same for monitoring.
 See [SETUP.md](SETUP.md) for exact profile, labels, service credentials,
 error-table schema and supervised acceptance checklist.
 
-- Run `npm run demo` for the fictional no-network CLI demo.
+- Run `npm run demo` for the fictional no-network CLI demo, `npm run desk:demo` for the panel.
 - Run `npm test` and `npm run test:integration` for local tests.
 - Follow SETUP before connecting anything real. All workflows ship inactive.
 - Existing videos are illustrative synthetic walkthroughs, not evidence of a real-mailbox pilot.
@@ -207,6 +234,7 @@ extraction step would call a paid model.
 
 - No send or reply operation exists in any generated workflow.
 - Generated Code nodes parse, and carry no `require()` and no credentials.
+- Every label the classifier can write is in the list `npm run labels` prints.
 - The mailbox read is bounded by declared domains and an intake date.
 - One configuration preflight protects both local tools and generated workflows.
 - Duplicate domains, invalid regexes and unreachable decision rules fail before import.

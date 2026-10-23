@@ -5,31 +5,39 @@ uses fictional data. A successful import is not proof of a Gmail integration.
 
 ## 1. Private configuration
 
-Use Node 24 LTS (tested locally on Node 26 as well). Copy the examples as described
-in README. Do not commit `.env`, live JSON profiles, generated workflows built
-with live data, or the persistent ledger volume.
-
-Create a **separate random 64-hex-character key** for each environment setting:
+Use Node 24 LTS (tested locally on Node 26 as well). Do not commit `.env`, live
+JSON profiles, generated workflows built with live data, or the persistent ledger
+volume; `.gitignore` already excludes them and `npm test` fails if one is tracked.
 
 ```sh
-openssl rand -hex 32
+npm run setup
 ```
 
-Set `N8N_ENCRYPTION_KEY` and `INBOX_DESK_KEY` in your private `.env`; replace both
-example placeholders. Keys must differ. Never paste keys in workflows or screenshots.
+This creates `config/classification.rules.json`, `config/operations.json` and
+`.env` from their examples, with a **separate random 64-hex-character key** for
+`N8N_ENCRYPTION_KEY` and `INBOX_DESK_KEY` (`.env` is written with mode 600). It
+never overwrites an existing file, so running it again is safe. To create keys
+yourself instead, use `openssl rand -hex 32` once per key; they must differ.
+Never paste keys in workflows or screenshots.
 
-In `config/operations.json`, add a `gmail_label_ids` object mapping **every** label
-name produced by your profile plus `Triage/Done` to the actual Gmail label ID.
-Example shape (IDs below are deliberately unusable placeholders):
+Edit the two JSON files, then run `npm run doctor` until it reports no problems.
 
-```json
-{"gmail_label_ids":{"Triage/Done":"Label_REPLACE","Triage/Status/Review":"Label_REPLACE"}}
+### Gmail labels and their IDs
+
+```sh
+npm run labels
 ```
 
-Create the Gmail labels, then copy their IDs from Gmail/n8n's label selector.
-Workflow 01 rejects missing mappings before applying any labels. It applies all
-classification labels, then marks Done only after that request succeeds. Repeating
-Add Label is safe. `Triage` is a compatibility namespace, not the public app name.
+It prints every label your configuration can apply (plus `Triage/Process`, which
+you apply by hand) and a ready-to-fill `gmail_label_ids` snippet for
+`config/operations.json`. Create the labels in Gmail, copy each ID (they look like
+`Label_123`) from the label picker of an n8n Gmail node, and paste them in.
+`doctor` rejects placeholder IDs and warns about labels still missing an ID.
+
+Workflow 01 rejects missing mappings before applying any labels and names the
+missing ones in the error. It applies all classification labels, then marks Done
+only after that request succeeds. Repeating Add Label is safe. `Triage` is a
+compatibility namespace, not the public app name.
 
 ## 2. Start a separate installation
 
@@ -42,6 +50,9 @@ docker compose -p inbox-desk-public up --build -d
 ```
 
 If localhost 5678/8787 is in use, change the host-side port mapping before starting.
+Outside Docker, `npm run desk` reads `INBOX_DESK_PORT` (default 8787) and refuses to
+start without a real `INBOX_DESK_KEY`. To look at the panel before any of this,
+`npm run desk:demo` serves fictional tickets on port 8788 with a one-off password.
 The panel is at `http://127.0.0.1:8787`, username **inboxdesk**, password your
 `INBOX_DESK_KEY`. Basic authentication over plain HTTP is acceptable **only on
 loopback**. Do not tunnel or expose it to the Internet. Remote hosting needs TLS
@@ -89,7 +100,8 @@ Before calling Gmail, workflow 02 writes a durable reservation. Only the first
 claim returns `create_draft: true`. After Gmail returns a draft ID, the workflow
 confirms that ID. Repeated claims never recreate a completed/reserved draft.
 
-If anything stops after reservation, the panel shows **reserved-uncertain**.
+If anything stops after reservation, the panel puts the ticket under **Check
+Gmail**, above everything else, and shows a banner with the count.
 This intentionally includes the case where Gmail created a draft but the response
 was lost. Stop/wait for all workflow executions before reconciling. Inspect Gmail:
 
@@ -102,6 +114,12 @@ Do not enable retry-on-fail for Draft Create or edit generated graphs to bypass
 the reservation. A crash while writing the ledger can leave `writer.lock`. Stop
 the sidecar, confirm no writer is running, back up the volume and inspect state
 before manually removing that exact empty lock directory. Never expire locks by time.
+The panel shows a red banner while `writer.lock` exists, and the sidecar prints a
+warning at start-up.
+
+For monitoring, `GET /health` with the `X-Inbox-Desk-Key` header returns
+`{"ok", "locked", "needs_gmail_check", "to_decide"}`; `ok` is false while the
+store is locked or a Gmail write awaits a check.
 
 ## 5. Supervised acceptance, before schedules
 
