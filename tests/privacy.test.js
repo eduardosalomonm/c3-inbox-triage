@@ -24,7 +24,18 @@ function walk(dir) {
   });
 }
 
-const files = walk(root).filter((file) => /\.(js|json|md|yml|yaml|sh|example)$/.test(file)
+const { execFileSync } = require('child_process');
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+let inGit = false;
+try { inGit = git('rev-parse', '--is-inside-work-tree').trim() === 'true'; } catch { inGit = false; }
+
+// In git, scan what could be committed: tracked plus untracked-but-not-ignored.
+// Private files that git ignores (your real profile, .env) are not publishable.
+const candidates = inGit
+  ? git('ls-files', '--cached', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)
+    .map((file) => path.join(root, file)).filter((file) => fs.existsSync(file))
+  : walk(root);
+const files = candidates.filter((file) => /\.(js|json|md|yml|yaml|sh|example)$/.test(file)
   || path.basename(file) === '.env.example');
 
 const ADDRESS = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -65,10 +76,19 @@ for (const file of files) {
 }
 assert.deepEqual(leaks, [], `possible credential material:\n  ${leaks.join('\n  ')}`);
 
-// A real private config must never be committed, only the .example files.
+// A real private config must never be committed, only the .example files. In a
+// git checkout the files may exist locally (npm run setup creates them) as long as
+// git ignores them; outside git, as in a published package, they must be absent.
 for (const forbidden of ['config/operations.json', 'config/classification.rules.json', '.env']) {
-  assert.ok(!fs.existsSync(path.join(root, forbidden)),
-    `${forbidden} holds live configuration and must stay out of the repository`);
+  if (!inGit) {
+    assert.ok(!fs.existsSync(path.join(root, forbidden)),
+      `${forbidden} holds live configuration and must stay out of the repository`);
+    continue;
+  }
+  assert.equal(git('ls-files', '--', forbidden).trim(), '', `${forbidden} is tracked by git; remove it from the index`);
+  let ignored = true;
+  try { git('check-ignore', '-q', '--no-index', forbidden); } catch { ignored = false; }
+  assert.ok(ignored, `${forbidden} must be listed in .gitignore`);
 }
 
 console.log(`✓ privacy: ${files.length} files scanned, every address on a reserved domain, no credentials`);

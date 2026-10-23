@@ -4,6 +4,12 @@
 // into the n8n Code nodes. Nothing used to check it, so a syntax error introduced
 // while editing a library broke no test at all — only the next scheduled run.
 
+// The committed workflows are generated from the example configuration. Pin it,
+// so the suite still passes in an installation where npm run setup created the
+// private files next to it.
+process.env.TRIAGE_RULES = 'config/profiles/example-store.json';
+process.env.TRIAGE_POLICIES = 'config/operations.example.json';
+
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
