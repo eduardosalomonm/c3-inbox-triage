@@ -10,9 +10,12 @@
     "desk": "node scripts/desk-server.js",
     "prepack": "node tests/privacy.test.js",
     "test:integration": "node tests/server.test.js",
+    "setup": "node scripts/setup.js",
     "doctor": "node scripts/doctor.js",
+    "labels": "node scripts/labels.js",
+    "desk:demo": "node scripts/desk-demo.js",
     "build:workflows": "node scripts/build-workflows.js",
-    "test": "node tests/privacy.test.js && node tests/configuration.test.js && node tests/taxonomy.test.js && node tests/workflows.test.js && node tests/classifier.test.js && node tests/decision-engine.test.js && node tests/mime-draft.test.js && node tests/ledger.test.js"
+    "test": "node tests/privacy.test.js && node tests/configuration.test.js && node tests/taxonomy.test.js && node tests/workflows.test.js && node tests/classifier.test.js && node tests/decision-engine.test.js && node tests/mime-draft.test.js && node tests/ledger.test.js && node tests/labels.test.js && node tests/setup.test.js && node tests/panel.test.js"
   },
   "engines": {
     "node": ">=24 <27"

@@ -36,6 +36,22 @@ const { createServer } = require('../lib/desk-server');
     assert.ok(!escaped.includes('<script>'));
     assert.ok(!escaped.includes('<img'));
     assert.ok(escaped.includes('&lt;script&gt;'));
+    // Health is for monitoring: authenticated, and it reports what blocks work.
+    // The XSS ticket above and this one are both still unconfirmed.
+    assert.equal((await fetch(`${url}/health`)).status, 401);
+    const uncertain = await (await call('/claim', { ...ticket, ticket_key: 'TRIAGE-lost', source_message_id: 'lost' })).json();
+    assert.equal(uncertain.create_draft, true);
+    const health = await (await fetch(`${url}/health`, { headers: { 'x-inbox-desk-key': key } })).json();
+    assert.deepEqual([health.ok, health.locked, health.needs_gmail_check], [false, false, 2]);
+
+    // Reconciling from the panel keeps the operator on the view they came from.
+    const reconciled = await fetch(`${url}/reconcile`, { method: 'POST', redirect: 'manual', headers: { authorization, origin: url, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf, ticket_key: 'TRIAGE-lost', action: 'confirm-existing', draft_id: 'r-found', view: 'check' }) });
+    assert.equal(reconciled.status, 303);
+    assert.equal(reconciled.headers.get('location'), '/?view=check');
+    assert.equal(ledger.get('TRIAGE-lost').delivery_state, 'complete');
+    const rejected = await fetch(`${url}/status`, { method: 'POST', headers: { authorization, origin: url, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf, ticket_key: 'TRIAGE-demo', status: 'Sent' }) });
+    assert.equal(rejected.status, 409);
+    assert.match((await rejected.json()).detail, /Invalid status/);
     console.log('✓ authenticated HTTP ledger: repeat delivery, completion, anonymous access and CSRF');
   } finally { await new Promise((resolve) => server.close(resolve)); fs.rmSync(dir, { recursive: true, force: true }); }
 })().catch((error) => { console.error(error.message); process.exitCode = 1; });
